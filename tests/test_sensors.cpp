@@ -1,37 +1,31 @@
-#include <gtest/gtest.h>
+#include "NO3Sensor.hpp"
 #include "PHSensor.hpp"
 #include "TempSensor.hpp"
-#include "NO3Sensor.hpp"
+#include <gtest/gtest.h>
 
-TEST(PHSensorTest, ReturnsName) {
-    //given
-    Logger &log = Logger::instance();
+TEST(PHSensorTest, ReturnsNames) {
+    // when
+    PHSensor ph_sensor = PHSensor("ph_test");
 
-    //when
-    PHSensor ph_sensor = PHSensor(log, 4, 9);
-
-    //then
-    EXPECT_EQ(ph_sensor.getName(), "PHSensor");
+    // then
+    EXPECT_EQ(ph_sensor.getTypeName(), "PHSensor");
+    EXPECT_EQ(ph_sensor.getName(), "ph_test");
 }
 
-TEST(TempSensorTest, ReturnsName) {
-    //given
-    Logger &log = Logger::instance();
+TEST(TempSensorTest, ReturnsNames) {
+    // when
+    TempSensor temp_sensor = TempSensor("temp_test");
 
-    //when
-    TempSensor temp_sensor = TempSensor(log, 4, 9);
-
-    //then;
-    EXPECT_EQ(temp_sensor.getName(), "TempSensor");
+    // then;
+    EXPECT_EQ(temp_sensor.getTypeName(), "TempSensor");
+    EXPECT_EQ(temp_sensor.getName(), "temp_test");
 }
 
-TEST(NO3SensorTest, ReturnsName) {
-    //given
-    Logger &log = Logger::instance();
+TEST(NO3SensorTest, ReturnsNames) {
+    // when
+    NO3Sensor no3_sensor = NO3Sensor("no3_test");
 
-    //when
-    NO3Sensor no3_sensor = NO3Sensor(log, 4, 9);
-
-    //then
-    EXPECT_EQ(no3_sensor.getName(), "NO3Sensor");
+    // then
+    EXPECT_EQ(no3_sensor.getTypeName(), "NO3Sensor");
+    EXPECT_EQ(no3_sensor.getName(), "no3_test");
 }

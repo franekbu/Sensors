@@ -1,11 +1,9 @@
 #pragma once
-#include "Logger.hpp"
 #include "Sensor.hpp"
 #include <string_view>
 
 class TempSensor : public Sensor {
   public:
-    TempSensor(Logger &logger, double min, double max)
-        : Sensor(logger, min, max) {}
-    std::string_view getName() const override { return "TempSensor"; }
+    TempSensor(const std::string &sensor_name) : Sensor(sensor_name) {}
+    std::string_view getTypeName() const override { return "TempSensor"; }
 };

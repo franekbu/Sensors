@@ -1,9 +1,13 @@
 #include "Logger.hpp"
 #include "Meter.hpp"
+#include "NO3Sensor.hpp"
+#include "PHSensor.hpp"
 #include "Properties.hpp"
+#include "TempSensor.hpp"
 #include <fstream>
 #include <getopt.h>
 #include <iomanip>
+#include <memory>
 #include <vector>
 
 int main(int argc, char *argv[]) {
@@ -91,23 +95,22 @@ int main(int argc, char *argv[]) {
     mainLog.debug(
         std::string("Wczytane ustawienia:\n" + properties.raport_properties()));
 
-    PHSensor ph_sensor =
-        PHSensor(mainLog, std::stod(properties.get("sensor.ph.min", "4")),
-                 std::stod(properties.get("sensor.ph.max", "9")));
+    PHSensor ph_sensor = PHSensor("PHSensor");
+    ph_sensor.configure(std::stod(properties.get("sensor.ph.min", "4")),
+                        std::stod(properties.get("sensor.ph.max", "9")));
 
-    TempSensor temp_sensor =
-        TempSensor(mainLog, std::stod(properties.get("sensor.temp.min", "0")),
-                   std::stod(properties.get("sensor.temp.max", "40")));
+    TempSensor temp_sensor = TempSensor("TempSensor");
+    temp_sensor.configure(std::stod(properties.get("sensor.temp.min", "0")),
+                          std::stod(properties.get("sensor.temp.max", "40")));
 
-    NO3Sensor no3_sensor =
-        NO3Sensor(mainLog, std::stod(properties.get("sensor.no3.min", "0")),
-                  std::stod(properties.get("sensor.no3.max", "300")));
+    NO3Sensor no3_sensor = NO3Sensor("NO3Sensor");
+    no3_sensor.configure(std::stod(properties.get("sensor.no3.min", "0")),
+                         std::stod(properties.get("sensor.no3.max", "300")));
 
-    Meter meter = Meter(ph_sensor, temp_sensor, no3_sensor);
-
-    meter.read_all(properties.get("sensor.ph.data", "ph_data.txt"),
-                   properties.get("sensor.temp.data", "temp_data.txt"),
-                   properties.get("sensor.no3.data", "no3_data.txt"));
+    Meter meter = Meter();
+    meter += std::make_unique<PHSensor>(ph_sensor);
+    meter += std::make_unique<TempSensor>(temp_sensor);
+    meter += std::make_unique<NO3Sensor>(no3_sensor);
 
     return 0;
 }

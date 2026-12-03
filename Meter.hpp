@@ -1,21 +1,22 @@
 #pragma once
-#include "NO3Sensor.hpp"
-#include "PHSensor.hpp"
-#include "TempSensor.hpp"
+#include "Sensor.hpp"
+#include <iostream>
+#include <memory>
+#include <string>
+#include <vector>
 
 class Meter {
   private:
-    PHSensor ph;
-    TempSensor temp;
-    NO3Sensor no3;
+    std::vector<std::unique_ptr<Sensor>> sensors;
+    std::vector<std::unique_ptr<Sensor>>::iterator
+    find_by_name(const std::string &name);
 
   public:
-    Meter(const PHSensor &ph_sensor, const TempSensor &temp_sensor,
-          const NO3Sensor &no3_sensor)
-        : ph(ph_sensor), temp(temp_sensor), no3(no3_sensor) {};
-    void read_all(const std::string &ph_path, const std::string &temp_path,
-                  const std::string &no3_path);
-    const PHSensor getPHSensor();
-    const TempSensor getTempSensor();
-    const NO3Sensor getNO3Sensor();
+    Meter() = default;
+    ~Meter() = default;
+
+    Meter &operator+=(std::unique_ptr<Sensor> sensor);
+    Meter &operator-=(const std::string &name);
+    Sensor *operator[](const std::string &name);
+    friend std::ostream &operator<<(std::ostream &stream, const Meter &meter);
 };

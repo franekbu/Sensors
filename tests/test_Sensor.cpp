@@ -3,22 +3,34 @@
 #include <fstream>
 #include <gtest/gtest.h>
 #include <optional>
+#include <stdexcept>
 
 class FakeSensor : public Sensor {
   public:
-    FakeSensor(Logger &logger, double min, double max)
-        : Sensor(logger, min, max) {}
-    std::string_view getName() const override { return "FakeSensor"; }
+    FakeSensor(const std::string &sensor_name) : Sensor(sensor_name) {}
+    std::string_view getTypeName() const override { return "FakeSensor"; }
 };
 
-TEST(SensorTest, ConstructorStoresConfiguredRange) {
-    // given
-    Logger &log = Logger::instance();
+TEST(SensorTest, ConfigureStoresRange) {
     // when
-    FakeSensor sensor = FakeSensor(log, 4, 9);
+    FakeSensor sensor = FakeSensor("test_fake_sensor");
+    sensor.configure(4, 9);
+    auto range = sensor.getRange();
     // then
-    EXPECT_EQ(sensor.getMinValue(), 4);
-    EXPECT_EQ(sensor.getMaxValue(), 9);
+    ASSERT_TRUE(range);
+    EXPECT_DOUBLE_EQ(range->minValue, 4);
+    EXPECT_DOUBLE_EQ(range->maxValue, 9);
+}
+
+TEST(SensorTest, ConfigureRejectsInvalidRange) {
+    FakeSensor sensor("test_fake_sensor");
+    EXPECT_THROW(sensor.configure(9, 4), std::logic_error);
+    EXPECT_THROW(sensor.configure(4, 4), std::logic_error);
+}
+
+TEST(SensorTest, ReadingBeforeConfigurationThrowsLogicError) {
+    FakeSensor sensor("test_fake_sensor");
+    EXPECT_THROW(sensor.read_data(""), std::logic_error);
 }
 
 class FakeSensorTesting : public ::testing::Test {
@@ -42,7 +54,8 @@ class FakeSensorTesting : public ::testing::Test {
     }
 
     void SetUp() override {
-        sensor.emplace(Logger::instance(), 4, 9);
+        sensor.emplace("fake_sensor_test");
+        sensor->configure(4, 9);
 
         std::vector<std::string> file_lines = {
             "2026-11-13 23:24:51;0", "2026-11-16 23:24:51;4",
@@ -96,12 +109,20 @@ TEST_F(FakeSensorTesting, EmptyFileClearsMeasurements) {
 }
 
 TEST_F(FakeSensorTesting, StopsAtMalformedLine) {
-    write_to_file({
-        "2026-11-13 23:24:51;4", //correct line
-        "2026-11-13 23:24:52;abc", //invalid line
-        "2026-11-13 23:24:53;7"}); //correct line
+    write_to_file({"2026-11-13 23:24:51;4",   // correct line
+                   "2026-11-13 23:24:52;abc", // invalid line
+                   "2026-11-13 23:24:53;7"}); // correct line
     sensor->read_data(data_path);
     const auto &readings = sensor->getMeasurements();
     ASSERT_EQ(readings.size(), 1);
     EXPECT_DOUBLE_EQ(readings[0].getRecord(), 4);
+}
+
+TEST_F(FakeSensorTesting, ReconfigureClearsMeasurements) {
+    write_to_file({"2026-11-13 23:24:51;4", "2026-11-13 23:24:53;7"});
+    sensor->read_data(data_path);
+    sensor->configure(2, 4);
+
+    const auto &readings = sensor->getMeasurements();
+    ASSERT_EQ(readings.size(), 0);
 }

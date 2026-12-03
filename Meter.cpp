@@ -1,12 +1,55 @@
 #include "Meter.hpp"
+#include "Logger.hpp"
+#include <algorithm>
+#include <memory>
+#include <utility>
+#include <vector>
 
-void Meter::read_all(const std::string &ph_path, const std::string &temp_path,
-                     const std::string &no3_path) {
-    ph.read_data(ph_path);
-    temp.read_data(temp_path);
-    no3.read_data(no3_path);
+std::vector<std::unique_ptr<Sensor>>::iterator
+Meter::find_by_name(const std::string &name) {
+    auto it = std::find_if(sensors.begin(), sensors.end(),
+                           [&name](const std::unique_ptr<Sensor> &s) {
+                               return s->getName() == name;
+                           });
+    return it;
 }
 
-const PHSensor Meter::getPHSensor() { return ph; }
-const TempSensor Meter::getTempSensor() { return temp; }
-const NO3Sensor Meter::getNO3Sensor() { return no3; }
+Meter &Meter::operator+=(std::unique_ptr<Sensor> sensor) {
+    if (sensor == nullptr) {
+        Logger::instance().warn(
+            "Proba dodania pustego wskaznika na sensor do klasy Meter.");
+        return *this;
+    }
+
+    std::string new_name = sensor->getName();
+
+    *this -= new_name; // usuwamy ewentualny duplikat nazwy
+    sensors.push_back(std::move(sensor));
+
+    return *this;
+}
+
+Meter &Meter::operator-=(const std::string &name) {
+    auto it = find_by_name(name);
+    if (it != sensors.end()) {
+        sensors.erase(it);
+    }
+    return *this;
+}
+
+Sensor *Meter::operator[](const std::string &name) {
+    auto it = find_by_name(name);
+    if (it != sensors.end()) {
+        return it->get();
+    }
+    return nullptr;
+}
+
+std::ostream &operator<<(std::ostream &stream, const Meter &meter) {
+    for (auto sensor = meter.sensors.begin(); sensor < meter.sensors.end();
+         sensor++) {
+        stream << *(sensor->get()) << std::endl;
+    }
+    return stream;
+}
+

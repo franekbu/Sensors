@@ -1,96 +1,127 @@
 #include "Meter.hpp"
-#include "Sensor.hpp"
-#include "SensorReading.hpp"
-#include <filesystem>
-#include <fstream>
+#include "NO3Sensor.hpp"
+#include "PHSensor.hpp"
+#include "TempSensor.hpp"
 #include <gtest/gtest.h>
-#include <optional>
+#include <memory>
+#include <sstream>
+#include <string>
+#include <utility>
 
 class MeterTesting : public ::testing::Test {
   protected:
-    std::string ph_path;
-    std::string temp_path;
-    std::string no3_path;
-    std::string empty_path;
+    Meter meter;
 
-    std::optional<PHSensor> ph_sensor;
-    std::optional<TempSensor> temp_sensor;
-    std::optional<NO3Sensor> no3_sensor;
-    std::optional<Meter> meter;
-
-    void write_to_file(const std::string &path, const std::vector<std::string> lines) {
-        std::ofstream file(path, std::ios_base::out);
-        ASSERT_TRUE(file.is_open());
-
-        for (size_t i = 0; i < lines.size(); i++) {
-            file << lines[i] << "\n";
-        }
-        file.close();
+    void add_ph(const std::string &name, double min, double max) {
+        auto sensor = std::make_unique<PHSensor>(name);
+        sensor->configure(min, max);
+        meter += std::move(sensor);
     }
 
-    void build_meter() {
-        meter.emplace(*ph_sensor, *temp_sensor, *no3_sensor);
+    void add_temp(const std::string &name, double min, double max) {
+        auto sensor = std::make_unique<TempSensor>(name);
+        sensor->configure(min, max);
+        meter += std::move(sensor);
     }
 
-    std::string get_path(const std::string &suffix) {
-        return std::filesystem::temp_directory_path() /
-               (::testing::UnitTest::GetInstance()
-                    ->current_test_info()
-                    ->name() +
-                suffix);
-    }
-
-    void SetUp() override {
-        ph_path = get_path("_ph.txt");
-        temp_path = get_path("_temp.txt");
-        no3_path = get_path("_no3.txt");
-        empty_path = get_path("_empty.txt");
-
-        write_to_file(ph_path, {"2026-11-20 10:00:00;6"});
-        write_to_file(temp_path, {"2026-11-20 11:00:00;25"});
-        write_to_file(no3_path, {"2026-11-20 12:00:00;75"});
-        write_to_file(empty_path, {});
-
-        ph_sensor.emplace(Logger::instance(), 1.0, 10.0);
-        temp_sensor.emplace(Logger::instance(), 20.0, 30.0);
-        no3_sensor.emplace(Logger::instance(), 50.0, 100.0);
-    }
-
-    void TearDown() override {
-        std::filesystem::remove(ph_path);
-        std::filesystem::remove(temp_path);
-        std::filesystem::remove(no3_path);
-        std::filesystem::remove(empty_path);
-        ph_sensor.reset();
-        temp_sensor.reset();
-        no3_sensor.reset();
+    void add_no3(const std::string &name, double min, double max) {
+        auto sensor = std::make_unique<NO3Sensor>(name);
+        sensor->configure(min, max);
+        meter += std::move(sensor);
     }
 };
 
-TEST_F(MeterTesting, ReadAllDispatchesEachFileToItsSensor) {
-    build_meter();
-    meter->read_all(ph_path, temp_path, no3_path);
-    PHSensor ph = meter->getPHSensor();
-    TempSensor temp = meter->getTempSensor();
-    NO3Sensor no3 = meter->getNO3Sensor();
+TEST_F(MeterTesting, StartsEmpty) {
+    EXPECT_EQ(meter["ph"], nullptr);
 
-    ASSERT_EQ(ph.getMeasurements().size(), 1);
-    EXPECT_DOUBLE_EQ(ph.getMeasurements()[0].getRecord(), 6);
-
-    ASSERT_EQ(temp.getMeasurements().size(), 1);
-    EXPECT_DOUBLE_EQ(temp.getMeasurements()[0].getRecord(), 25);
-
-    ASSERT_EQ(no3.getMeasurements().size(), 1);
-    EXPECT_DOUBLE_EQ(no3.getMeasurements()[0].getRecord(), 75);
+    std::stringstream output;
+    output << meter;
+    EXPECT_TRUE(output.str().empty());
 }
 
-TEST_F(MeterTesting, ConstructorStoresCopiesOfSensors) {
-    ph_sensor->read_data(ph_path);    // sensor ma wartosc 6
-    build_meter();                    // sensor zostal skopiowany do meter
-    ph_sensor->read_data(empty_path); // pusty plik czysci wartosci sensora
-    ASSERT_EQ(ph_sensor->getMeasurements().size(), 0);
+TEST_F(MeterTesting, AddsSensorsAndFindsThemByName) {
+    add_ph("ph", 4, 9);
+    add_temp("temp", 0, 40);
+    add_no3("no3", 0, 300);
 
-    PHSensor ph = meter->getPHSensor();
-    ASSERT_EQ(ph.getMeasurements().size(), 1);
-    EXPECT_DOUBLE_EQ(ph.getMeasurements()[0].getRecord(), 6);
+    ASSERT_NE(meter["ph"], nullptr);
+    EXPECT_EQ(meter["ph"]->getName(), "ph");
+
+    ASSERT_NE(meter["temp"], nullptr);
+    EXPECT_EQ(meter["temp"]->getName(), "temp");
+
+    ASSERT_NE(meter["no3"], nullptr);
+    EXPECT_EQ(meter["no3"]->getName(), "no3");
+}
+
+TEST_F(MeterTesting, ReturnsNullForUnknownName) {
+    EXPECT_EQ(meter["missing"], nullptr);
+}
+
+TEST_F(MeterTesting, RemovesSensorByName) {
+    add_ph("ph", 4, 9);
+    add_temp("temp", 0, 40);
+    add_no3("no3", 0, 300);
+
+    meter -= "temp";
+
+    EXPECT_EQ(meter["temp"], nullptr);
+    ASSERT_NE(meter["ph"], nullptr);
+    ASSERT_NE(meter["no3"], nullptr);
+
+    std::stringstream output;
+    output << meter;
+    EXPECT_EQ(output.str(), "ph\nno3\n");
+}
+
+TEST_F(MeterTesting, RemovingUnknownNameDoesNothing) {
+    add_ph("ph", 4, 9);
+
+    meter -= "missing";
+
+    ASSERT_NE(meter["ph"], nullptr);
+
+    std::stringstream output;
+    output << meter;
+    EXPECT_EQ(output.str(), "ph\n");
+}
+
+TEST_F(MeterTesting, AddingDuplicateNameReplacesPreviousSensor) {
+    add_ph("ph", 1, 10);
+    add_ph("ph", 2, 20);
+
+    Sensor *sensor = meter["ph"];
+    ASSERT_NE(sensor, nullptr);
+
+    auto range = sensor->getRange();
+    ASSERT_TRUE(range.has_value());
+    EXPECT_DOUBLE_EQ(range->minValue, 2);
+    EXPECT_DOUBLE_EQ(range->maxValue, 20);
+
+    std::stringstream output;
+    output << meter;
+    EXPECT_EQ(output.str(), "ph\n");
+}
+
+TEST_F(MeterTesting, StreamsOneSensorNamePerLine) {
+    add_ph("ph", 4, 9);
+    add_temp("temp", 0, 40);
+    add_no3("no3", 0, 300);
+
+    std::stringstream output;
+    output << meter;
+
+    EXPECT_EQ(output.str(), "ph\ntemp\nno3\n");
+}
+
+TEST_F(MeterTesting, IgnoresNullSensor) {
+    std::unique_ptr<Sensor> sensor;
+
+    meter += std::move(sensor);
+
+    EXPECT_EQ(meter["ph"], nullptr);
+
+    std::stringstream output;
+    output << meter;
+    EXPECT_TRUE(output.str().empty());
 }
