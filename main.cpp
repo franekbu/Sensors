@@ -104,8 +104,8 @@ int main(int argc, char *argv[]) {
                           std::stod(properties.get("sensor.temp.max", "40")));
 
     NO3Sensor no3_sensor = NO3Sensor("NO3Sensor");
-    no3_sensor.configure(std::stod(properties.get("sensor.no3.min", "0")),
-                         std::stod(properties.get("sensor.no3.max", "300")));
+    no3_sensor.configure(std::stoi(properties.get("sensor.no3.min", "0")),
+                         std::stoi(properties.get("sensor.no3.max", "300")));
 
     Meter meter = Meter();
     meter += std::make_unique<PHSensor>(ph_sensor);

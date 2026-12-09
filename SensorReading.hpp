@@ -2,15 +2,15 @@
 #include <string>
 #include <utility>
 
-class SensorReading {
+template <typename T> class SensorReading {
   private:
     std::string time_stamp;
-    double record;
+    T record;
 
   public:
-    SensorReading(std::string time_stamp, double record)
+    SensorReading(std::string time_stamp, T record)
         : time_stamp(std::move(time_stamp)), record(record) {}
 
     const std::string &getTimeStamp() const { return time_stamp; }
-    double getRecord() const { return record; }
+    T getRecord() const { return record; }
 };

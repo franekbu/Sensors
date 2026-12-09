@@ -1,4 +1,5 @@
 #pragma once
+#include "ISensor.hpp"
 #include "SensorReading.hpp"
 #include <optional>
 #include <ostream>
@@ -6,31 +7,27 @@
 #include <string_view>
 #include <vector>
 
-struct Range {
-    double minValue;
-    double maxValue;
+template <typename T> struct Range {
+    T minValue;
+    T maxValue;
 };
 
-class Sensor {
+template <typename T> class Sensor : public ISensor {
   private:
-    bool isValid(double value) const;
+    static SensorReading<T> read_from_line(const std::string &line);
+    bool isValid(T value) const;
 
   protected:
-    const std::string name;
-    std::optional<Range> range;
-    std::vector<SensorReading> measurements;
+    std::optional<Range<T>> range;
+    std::vector<SensorReading<T>> measurements;
 
-    Sensor(const std::string &sensor_name) : name(sensor_name) {};
+    Sensor(const std::string &sensor_name) : ISensor(sensor_name) {};
 
   public:
-    void configure(double min, double max);
-    void read_data(const std::string &data_path);
-    const std::vector<SensorReading> &getMeasurements() const;
-    std::optional<Range> getRange() const;
-    const std::string &getName() const;
-
-    virtual std::string_view getTypeName() const = 0;
-    virtual ~Sensor() = default;
+    void configure(T min, T max);
+    void read_data(const std::string &data_path) override;
+    std::optional<Range<T>> getRange() const;
+    const std::vector<SensorReading<T>> &getMeasurements() const;
 };
 
-std::ostream &operator<<(std::ostream &stream, const Sensor &sensor);
+#include "Sensor.tpp"

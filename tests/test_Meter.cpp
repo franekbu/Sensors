@@ -1,3 +1,4 @@
+#include "ISensor.hpp"
 #include "Meter.hpp"
 #include "NO3Sensor.hpp"
 #include "PHSensor.hpp"
@@ -24,7 +25,7 @@ class MeterTesting : public ::testing::Test {
         meter += std::move(sensor);
     }
 
-    void add_no3(const std::string &name, double min, double max) {
+    void add_no3(const std::string &name, int min, int max) {
         auto sensor = std::make_unique<NO3Sensor>(name);
         sensor->configure(min, max);
         meter += std::move(sensor);
@@ -88,15 +89,12 @@ TEST_F(MeterTesting, RemovingUnknownNameDoesNothing) {
 
 TEST_F(MeterTesting, AddingDuplicateNameReplacesPreviousSensor) {
     add_ph("ph", 1, 10);
-    add_ph("ph", 2, 20);
+    add_temp("ph", 2, 20);
 
-    Sensor *sensor = meter["ph"];
+    ISensor *sensor = meter["ph"];
     ASSERT_NE(sensor, nullptr);
 
-    auto range = sensor->getRange();
-    ASSERT_TRUE(range.has_value());
-    EXPECT_DOUBLE_EQ(range->minValue, 2);
-    EXPECT_DOUBLE_EQ(range->maxValue, 20);
+    EXPECT_EQ(sensor->getTypeName(), "TempSensor");
 
     std::stringstream output;
     output << meter;
@@ -115,7 +113,7 @@ TEST_F(MeterTesting, StreamsOneSensorNamePerLine) {
 }
 
 TEST_F(MeterTesting, IgnoresNullSensor) {
-    std::unique_ptr<Sensor> sensor;
+    std::unique_ptr<ISensor> sensor;
 
     meter += std::move(sensor);
 

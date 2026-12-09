@@ -1,3 +1,4 @@
+#include "ISensor.hpp"
 #include "Sensor.hpp"
 #include <filesystem>
 #include <fstream>
@@ -5,15 +6,21 @@
 #include <optional>
 #include <stdexcept>
 
-class FakeSensor : public Sensor {
+class FakeDoubleSensor : public Sensor<double> {
   public:
-    FakeSensor(const std::string &sensor_name) : Sensor(sensor_name) {}
+    FakeDoubleSensor(const std::string &sensor_name) : Sensor(sensor_name) {}
     std::string_view getTypeName() const override { return "FakeSensor"; }
+};
+
+class FakeIntSensor : public Sensor<int> {
+  public:
+    FakeIntSensor(const std::string &sensor_name) : Sensor(sensor_name) {}
+    std::string_view getTypeName() const override { return "FakeIntSensor"; }
 };
 
 TEST(SensorTest, ConfigureStoresRange) {
     // when
-    FakeSensor sensor = FakeSensor("test_fake_sensor");
+    FakeDoubleSensor sensor = FakeDoubleSensor("test_fake_sensor");
     sensor.configure(4, 9);
     auto range = sensor.getRange();
     // then
@@ -23,19 +30,19 @@ TEST(SensorTest, ConfigureStoresRange) {
 }
 
 TEST(SensorTest, ConfigureRejectsInvalidRange) {
-    FakeSensor sensor("test_fake_sensor");
+    FakeDoubleSensor sensor("test_fake_sensor");
     EXPECT_THROW(sensor.configure(9, 4), std::logic_error);
     EXPECT_THROW(sensor.configure(4, 4), std::logic_error);
 }
 
 TEST(SensorTest, ReadingBeforeConfigurationThrowsLogicError) {
-    FakeSensor sensor("test_fake_sensor");
+    FakeDoubleSensor sensor("test_fake_sensor");
     EXPECT_THROW(sensor.read_data(""), std::logic_error);
 }
 
 class FakeSensorTesting : public ::testing::Test {
   protected:
-    std::optional<FakeSensor> sensor;
+    std::optional<FakeDoubleSensor> sensor;
     std::string data_path;
 
     void write_to_file(const std::vector<std::string> &lines) {
@@ -108,14 +115,15 @@ TEST_F(FakeSensorTesting, EmptyFileClearsMeasurements) {
     EXPECT_EQ(readings.size(), 0);
 }
 
-TEST_F(FakeSensorTesting, StopsAtMalformedLine) {
+TEST_F(FakeSensorTesting, SkipsMalformedLine) {
     write_to_file({"2026-11-13 23:24:51;4",   // correct line
                    "2026-11-13 23:24:52;abc", // invalid line
                    "2026-11-13 23:24:53;7"}); // correct line
     sensor->read_data(data_path);
     const auto &readings = sensor->getMeasurements();
-    ASSERT_EQ(readings.size(), 1);
+    ASSERT_EQ(readings.size(), 2);
     EXPECT_DOUBLE_EQ(readings[0].getRecord(), 4);
+    EXPECT_DOUBLE_EQ(readings[1].getRecord(), 7);
 }
 
 TEST_F(FakeSensorTesting, ReconfigureClearsMeasurements) {
@@ -125,4 +133,54 @@ TEST_F(FakeSensorTesting, ReconfigureClearsMeasurements) {
 
     const auto &readings = sensor->getMeasurements();
     ASSERT_EQ(readings.size(), 0);
+}
+
+TEST_F(FakeSensorTesting, ReadsIntegerValuesWithRangeFiltering) {
+    write_to_file({"2026-11-13 23:24:51;178",   // w zakresie
+                   "2026-11-13 23:24:52;-145",  // ponizej min
+                   "2026-11-13 23:24:53;448",   // powyzej max
+                   "2026-11-13 23:24:54;75.5",  // obciecie do 75
+                   "2026-11-13 23:24:55;0",     // granica dolna
+                   "2026-11-13 23:24:56;300"}); // granica gorna
+
+    FakeIntSensor int_sensor("fake_int_sensor");
+    int_sensor.configure(0, 300);
+    int_sensor.read_data(data_path);
+
+    const auto &readings = int_sensor.getMeasurements();
+    ASSERT_EQ(readings.size(), 4);
+    EXPECT_EQ(readings[0].getRecord(), 178);
+    EXPECT_EQ(readings[1].getRecord(), 75);
+    EXPECT_EQ(readings[2].getRecord(), 0);
+    EXPECT_EQ(readings[3].getRecord(), 300);
+}
+
+TEST_F(FakeSensorTesting, SkipsLineWithoutSemicolonAndEmptyLine) {
+    write_to_file({"2026-11-13 23:24:51;4",   // poprawna
+                   "2026-11-13 23:24:52",     // brak ';'
+                   "",                        // pusta linia
+                   "2026-11-13 23:24:53;7"}); // poprawna
+
+    sensor->read_data(data_path);
+
+    const auto &readings = sensor->getMeasurements();
+    ASSERT_EQ(readings.size(), 2);
+    EXPECT_DOUBLE_EQ(readings[0].getRecord(), 4);
+    EXPECT_DOUBLE_EQ(readings[1].getRecord(), 7);
+}
+
+TEST(SensorTest, RangeIsEmptyBeforeConfiguration) {
+    FakeDoubleSensor sensor("test_fake_sensor");
+
+    EXPECT_FALSE(sensor.getRange().has_value());
+}
+
+TEST_F(FakeSensorTesting, AllMalformedLinesClearMeasurements) {
+    sensor->read_data(data_path);
+    ASSERT_EQ(sensor->getMeasurements().size(), 3);
+
+    write_to_file({"bez_srednika", "cokolwiek;zle"});
+    sensor->read_data(data_path);
+
+    EXPECT_EQ(sensor->getMeasurements().size(), 0);
 }

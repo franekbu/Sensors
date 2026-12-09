@@ -10,7 +10,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(sensors_lib
     Logger.cpp
     Properties.cpp
-    Sensor.cpp
+    ISensor.cpp
     Meter.cpp
 )
 target_include_directories(sensors_lib

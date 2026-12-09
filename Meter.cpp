@@ -1,20 +1,21 @@
 #include "Meter.hpp"
+#include "ISensor.hpp"
 #include "Logger.hpp"
 #include <algorithm>
 #include <memory>
 #include <utility>
 #include <vector>
 
-std::vector<std::unique_ptr<Sensor>>::iterator
+std::vector<std::unique_ptr<ISensor>>::iterator
 Meter::find_by_name(const std::string &name) {
     auto it = std::find_if(sensors.begin(), sensors.end(),
-                           [&name](const std::unique_ptr<Sensor> &s) {
+                           [&name](const std::unique_ptr<ISensor> &s) {
                                return s->getName() == name;
                            });
     return it;
 }
 
-Meter &Meter::operator+=(std::unique_ptr<Sensor> sensor) {
+Meter &Meter::operator+=(std::unique_ptr<ISensor> sensor) {
     if (sensor == nullptr) {
         Logger::instance().warn(
             "Proba dodania pustego wskaznika na sensor do klasy Meter.");
@@ -37,7 +38,7 @@ Meter &Meter::operator-=(const std::string &name) {
     return *this;
 }
 
-Sensor *Meter::operator[](const std::string &name) {
+ISensor *Meter::operator[](const std::string &name) {
     auto it = find_by_name(name);
     if (it != sensors.end()) {
         return it->get();
