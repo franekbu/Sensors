@@ -42,6 +42,7 @@ add_executable(unit_tests
     tests/test_Sensor.cpp
     tests/test_Meter.cpp
     tests/test_Properties.cpp
+    tests/test_RangeValidate.cpp
 )
 target_link_libraries(unit_tests
     PRIVATE sensors_lib GTest::gtest_main
