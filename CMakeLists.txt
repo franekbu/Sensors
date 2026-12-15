@@ -8,13 +8,15 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_library(sensors_lib
-    Logger.cpp
-    Properties.cpp
-    ISensor.cpp
-    Meter.cpp
+    utils/Logger.cpp
+    utils/Properties.cpp
+    sensor/ISensor.cpp
+    sensor/Meter.cpp
 )
-target_include_directories(sensors_lib
-    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
+target_include_directories(sensors_lib PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/sensor
+    ${CMAKE_CURRENT_SOURCE_DIR}/utils
 )
 
 add_executable(sensors
