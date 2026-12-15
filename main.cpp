@@ -3,6 +3,8 @@
 #include "NO3Sensor.hpp"
 #include "PHSensor.hpp"
 #include "Properties.hpp"
+#include "SensorConfig.hpp"
+#include "SensorFactory.hpp"
 #include "TempSensor.hpp"
 #include <fstream>
 #include <getopt.h>
@@ -95,22 +97,35 @@ int main(int argc, char *argv[]) {
     mainLog.debug(
         std::string("Wczytane ustawienia:\n" + properties.raport_properties()));
 
-    PHSensor ph_sensor = PHSensor("PHSensor");
-    ph_sensor.configure(std::stod(properties.get("sensor.ph.min", "4")),
-                        std::stod(properties.get("sensor.ph.max", "9")));
+    SensorConfig<double> ph_config;
+    ph_config.range =
+        Range<double>{std::stod(properties.get("sensor.ph.min", "4")),
+                      std::stod(properties.get("sensor.ph.max", "9"))};
+    ph_config.calibrated = false;
+    ph_config.sampling_rate_Hz = 1;
 
-    TempSensor temp_sensor = TempSensor("TempSensor");
-    temp_sensor.configure(std::stod(properties.get("sensor.temp.min", "0")),
-                          std::stod(properties.get("sensor.temp.max", "40")));
+    SensorConfig<double> temp_config;
+    temp_config.range =
+        Range<double>{std::stod(properties.get("sensor.temp.min", "0")),
+                      std::stod(properties.get("sensor.temp.max", "40"))};
+    temp_config.calibrated = false;
+    temp_config.sampling_rate_Hz = 1;
 
-    NO3Sensor no3_sensor = NO3Sensor("NO3Sensor");
-    no3_sensor.configure(std::stoi(properties.get("sensor.no3.min", "0")),
-                         std::stoi(properties.get("sensor.no3.max", "300")));
+    SensorConfig<int> no3_config;
+    no3_config.range =
+        Range<int>{std::stoi(properties.get("sensor.no3.min", "0")),
+                   std::stoi(properties.get("sensor.no3.max", "300"))};
+    no3_config.calibrated = false;
+    no3_config.sampling_rate_Hz = 1;
+
+    PHSensorFactory ph_factory;
+    TempSensorFactory temp_factory;
+    NO3SensorFactory no3_factory;
 
     Meter meter = Meter();
-    meter += std::make_unique<PHSensor>(ph_sensor);
-    meter += std::make_unique<TempSensor>(temp_sensor);
-    meter += std::make_unique<NO3Sensor>(no3_sensor);
+    meter += ph_factory.createSensor("PHSensor", ph_config);
+    meter += temp_factory.createSensor("TempSensor", temp_config);
+    meter += no3_factory.createSensor("NO3Sensor", no3_config);
 
     return 0;
 }

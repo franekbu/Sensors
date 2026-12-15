@@ -9,19 +9,19 @@ template <typename T> bool Sensor<T>::isValid(T value) const {
     return value >= range.value().minValue && value <= range.value().maxValue;
 }
 
-template <typename T> void Sensor<T>::configure(T min, T max) {
+template <typename T> void Sensor<T>::setRange(T min, T max) {
     if (min >= max) {
         throw std::logic_error(
             "MinValue nie moze byc wiekszy lub rowny od maxValue.");
     }
 
     if (range.has_value()) {
-        Logger::instance().trace(std::string(getTypeName()) + "::configure [" +
+        Logger::instance().trace(std::string(getTypeName()) + "::setRange [" +
                                  std::string(getName()) +
                                  "] Czyszczenie starych pomiarow.");
         measurements.clear();
     }
-    Logger::instance().trace(std::string(getTypeName()) + "::configure [" +
+    Logger::instance().trace(std::string(getTypeName()) + "::setRange [" +
                              std::string(getName()) + "] Ustawienie range.");
 
     Range<T> new_range{min, max};

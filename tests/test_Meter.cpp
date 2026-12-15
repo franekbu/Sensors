@@ -15,19 +15,19 @@ class MeterTesting : public ::testing::Test {
 
     void add_ph(const std::string &name, double min, double max) {
         auto sensor = std::make_unique<PHSensor>(name);
-        sensor->configure(min, max);
+        sensor->setRange(min, max);
         meter += std::move(sensor);
     }
 
     void add_temp(const std::string &name, double min, double max) {
         auto sensor = std::make_unique<TempSensor>(name);
-        sensor->configure(min, max);
+        sensor->setRange(min, max);
         meter += std::move(sensor);
     }
 
     void add_no3(const std::string &name, int min, int max) {
         auto sensor = std::make_unique<NO3Sensor>(name);
-        sensor->configure(min, max);
+        sensor->setRange(min, max);
         meter += std::move(sensor);
     }
 };

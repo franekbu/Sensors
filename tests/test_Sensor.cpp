@@ -21,7 +21,7 @@ class FakeIntSensor : public Sensor<int> {
 TEST(SensorTest, ConfigureStoresRange) {
     // when
     FakeDoubleSensor sensor = FakeDoubleSensor("test_fake_sensor");
-    sensor.configure(4, 9);
+    sensor.setRange(4, 9);
     auto range = sensor.getRange();
     // then
     ASSERT_TRUE(range);
@@ -31,8 +31,8 @@ TEST(SensorTest, ConfigureStoresRange) {
 
 TEST(SensorTest, ConfigureRejectsInvalidRange) {
     FakeDoubleSensor sensor("test_fake_sensor");
-    EXPECT_THROW(sensor.configure(9, 4), std::logic_error);
-    EXPECT_THROW(sensor.configure(4, 4), std::logic_error);
+    EXPECT_THROW(sensor.setRange(9, 4), std::logic_error);
+    EXPECT_THROW(sensor.setRange(4, 4), std::logic_error);
 }
 
 TEST(SensorTest, ReadingBeforeConfigurationThrowsLogicError) {
@@ -62,7 +62,7 @@ class FakeSensorTesting : public ::testing::Test {
 
     void SetUp() override {
         sensor.emplace("fake_sensor_test");
-        sensor->configure(4, 9);
+        sensor->setRange(4, 9);
 
         std::vector<std::string> file_lines = {
             "2026-11-13 23:24:51;0", "2026-11-16 23:24:51;4",
@@ -129,7 +129,7 @@ TEST_F(FakeSensorTesting, SkipsMalformedLine) {
 TEST_F(FakeSensorTesting, ReconfigureClearsMeasurements) {
     write_to_file({"2026-11-13 23:24:51;4", "2026-11-13 23:24:53;7"});
     sensor->read_data(data_path);
-    sensor->configure(2, 4);
+    sensor->setRange(2, 4);
 
     const auto &readings = sensor->getMeasurements();
     ASSERT_EQ(readings.size(), 0);
@@ -144,7 +144,7 @@ TEST_F(FakeSensorTesting, ReadsIntegerValuesWithRangeFiltering) {
                    "2026-11-13 23:24:56;300"}); // granica gorna
 
     FakeIntSensor int_sensor("fake_int_sensor");
-    int_sensor.configure(0, 300);
+    int_sensor.setRange(0, 300);
     int_sensor.read_data(data_path);
 
     const auto &readings = int_sensor.getMeasurements();
@@ -183,4 +183,26 @@ TEST_F(FakeSensorTesting, AllMalformedLinesClearMeasurements) {
     sensor->read_data(data_path);
 
     EXPECT_EQ(sensor->getMeasurements().size(), 0);
+}
+
+TEST(SensorTest, SetSamplingRateRejectsNonPositive) {
+    FakeDoubleSensor sensor("test_fake_sensor");
+    EXPECT_THROW(sensor.setSamplingRateHz(0), std::logic_error);
+    EXPECT_THROW(sensor.setSamplingRateHz(-1), std::logic_error);
+}
+
+TEST(SensorTest, SetSamplingRateStoresValue) {
+    FakeDoubleSensor sensor("test_fake_sensor");
+    sensor.setSamplingRateHz(10);
+
+    EXPECT_EQ(sensor.getSamplingRateHz(), 10);
+}
+
+TEST(SensorTest, SetCalibratedStoresValue) {
+    FakeDoubleSensor sensor("test_fake_sensor");
+    EXPECT_FALSE(sensor.isCalibrated());
+
+    sensor.setCalibrated(true);
+
+    EXPECT_TRUE(sensor.isCalibrated());
 }

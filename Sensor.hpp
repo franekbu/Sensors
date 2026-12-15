@@ -24,7 +24,7 @@ template <typename T> class Sensor : public ISensor {
     Sensor(const std::string &sensor_name) : ISensor(sensor_name) {};
 
   public:
-    void configure(T min, T max);
+    void setRange(T min, T max);
     void read_data(const std::string &data_path) override;
     std::optional<Range<T>> getRange() const;
     const std::vector<SensorReading<T>> &getMeasurements() const;
