@@ -1,5 +1,9 @@
 #pragma once
+#include "IFilterStrategy.hpp"
 #include "Sensor.hpp"
+#include <memory>
+#include <stdexcept>
+#include <string>
 
 template <typename ST> class SensorBuilder {
   private:
@@ -18,6 +22,19 @@ template <typename ST> class SensorBuilder {
     }
     SensorBuilder &setSamplingRateHz(int rate) {
         sensor.setSamplingRateHz(rate);
+        return *this;
+    }
+
+    template <typename T>
+    SensorBuilder &setFilterStrategy(const std::string &filter_type) {
+        if (filter_type == "average") {
+            sensor.setFilterStrategy(std::make_unique<AverageFilter<T>>());
+        } else if (filter_type == "median") {
+            sensor.setFilterStrategy(std::make_unique<MedianFilter<T>>());
+        } else {
+            throw std::logic_error(filter_type +
+                                   " to niewspierany typ filtra.");
+        }
         return *this;
     }
 

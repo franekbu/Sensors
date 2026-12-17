@@ -46,6 +46,7 @@ add_executable(unit_tests
     tests/test_Properties.cpp
     tests/test_RangeValidate.cpp
     tests/test_SensorFactory.cpp
+    tests/test_FilterStrategy.cpp
 )
 target_link_libraries(unit_tests
     PRIVATE sensors_lib GTest::gtest_main

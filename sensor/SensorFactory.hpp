@@ -26,6 +26,7 @@ class PHSensorFactory : public SensorFactory<double> {
             .setSamplingRateHz(conf.sampling_rate_Hz)
             .setCalibrated(conf.calibrated)
             .setRange(conf.range.minValue, conf.range.maxValue)
+            .setFilterStrategy<double>(conf.filter_type)
             .build();
 
         return sensor;
@@ -43,6 +44,7 @@ class TempSensorFactory : public SensorFactory<double> {
             .setSamplingRateHz(conf.sampling_rate_Hz)
             .setCalibrated(conf.calibrated)
             .setRange(conf.range.minValue, conf.range.maxValue)
+            .setFilterStrategy<double>(conf.filter_type)
             .build();
 
         return sensor;
@@ -60,6 +62,7 @@ class NO3SensorFactory : public SensorFactory<int> {
             .setSamplingRateHz(conf.sampling_rate_Hz)
             .setCalibrated(conf.calibrated)
             .setRange(conf.range.minValue, conf.range.maxValue)
+            .setFilterStrategy<int>(conf.filter_type)
             .build();
 
         return sensor;

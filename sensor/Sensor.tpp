@@ -1,6 +1,7 @@
 #include "Logger.hpp"
 #include "SensorReading.hpp"
 #include <fstream>
+#include <iostream>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
@@ -26,6 +27,12 @@ template <typename T> void Sensor<T>::setRange(T min, T max) {
 
     Range<T> new_range{min, max};
     range = new_range;
+}
+
+template <typename T>
+void Sensor<T>::setFilterStrategy(
+    std::unique_ptr<IFilterStrategy<T>> strategy) {
+    filter_strategy = std::move(strategy);
 }
 
 template <typename T> std::optional<Range<T>> Sensor<T>::getRange() const {
@@ -59,6 +66,18 @@ SensorReading<T> Sensor<T>::read_from_line(const std::string &line) {
     }
 
     return SensorReading<T>{timestamp, value};
+}
+
+template <typename T> void Sensor<T>::displayFiltered() {
+    if (!filter_strategy) {
+        std::cout << "Brak danych" << std::endl;
+    } else {
+        std::vector<T> records;
+        for (auto it = measurements.begin(); it < measurements.end(); it++) {
+            records.push_back(it->getRecord());
+        }
+        std::cout << filter_strategy->filter(records) << std::endl;
+    }
 }
 
 template <typename T> void Sensor<T>::read_data(const std::string &data_path) {

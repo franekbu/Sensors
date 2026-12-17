@@ -20,6 +20,7 @@ class ISensor {
     void setCalibrated(bool calibrated);
 
     virtual std::string_view getTypeName() const = 0;
+    virtual void displayFiltered() = 0;
     virtual void read_data(const std::string &data_path) = 0;
     virtual ~ISensor() = default;
 };

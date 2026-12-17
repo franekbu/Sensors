@@ -7,7 +7,7 @@
 
 TEST(SensorFactoryTest, CreatesPHSensorWithConfig) {
     PHSensorFactory factory;
-    SensorConfig<double> config{{4.0, 9.0}, 10, true};
+    SensorConfig<double> config{{4.0, 9.0}, "average", 10, true};
 
     std::unique_ptr<ISensor> sensor = factory.createSensor("ph", config);
 
@@ -27,7 +27,7 @@ TEST(SensorFactoryTest, CreatesPHSensorWithConfig) {
 
 TEST(SensorFactoryTest, CreatesNO3SensorWithConfig) {
     NO3SensorFactory factory;
-    SensorConfig<int> config{{0, 300}, 5, false};
+    SensorConfig<int> config{{0, 300}, "average", 5, false};
 
     std::unique_ptr<ISensor> sensor = factory.createSensor("no3", config);
 

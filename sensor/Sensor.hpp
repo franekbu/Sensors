@@ -1,6 +1,8 @@
 #pragma once
+#include "IFilterStrategy.hpp"
 #include "ISensor.hpp"
 #include "SensorReading.hpp"
+#include <memory>
 #include <optional>
 #include <ostream>
 #include <string>
@@ -20,14 +22,19 @@ template <typename T> class Sensor : public ISensor {
   protected:
     std::optional<Range<T>> range;
     std::vector<SensorReading<T>> measurements;
+    std::unique_ptr<IFilterStrategy<T>> filter_strategy;
 
     Sensor(const std::string &sensor_name) : ISensor(sensor_name) {};
 
   public:
     void setRange(T min, T max);
-    void read_data(const std::string &data_path) override;
+    void setFilterStrategy(std::unique_ptr<IFilterStrategy<T>> strategy);
+
     std::optional<Range<T>> getRange() const;
     const std::vector<SensorReading<T>> &getMeasurements() const;
+
+    void displayFiltered() override;
+    void read_data(const std::string &data_path) override;
 };
 
 #include "Sensor.tpp"
